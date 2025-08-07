@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -56,27 +56,61 @@ namespace Tera.Game
             {
                 var line = reader.ReadLine();
                 if (line == null) continue;
-                var values = line.Split('\t');
-                var id = int.Parse(values[0]);
-                var type = values[1];
-                var abType = (HotDot.AbnormalityType)Enum.Parse(typeof(HotDot.AbnormalityType), values[2]);
-                var isBuff = bool.Parse(values[3]);
-                var method = (HotDot.DotType) Enum.Parse(typeof(HotDot.DotType), values[4]);
-                var time = uint.Parse(values[5]);
-                var tick = int.Parse(values[6]);
-                var amount = double.Parse(values[7], CultureInfo.InvariantCulture);
-                var hp = type == "HPChange" ? amount : 0;
-                var mp = type == "MPChange" ? amount : 0;
-                var name = values[8];
-                var itemName = values[10];
-                var tooltip = Regex.Replace(values[11].Replace("$H_W_GOOD", "").Replace("H_W_GOOD", "").Replace("$COLOR_END", "").Replace("$H_W_BAD", "").Replace("$H_W_Bad", "").Replace("H_W_BAD", "").Replace("$BR", " ").Replace("<br>", " "), "</?(font{1}).*?/?>","");
-                var iconName = values[12];
-                var effectIcon = values[13];
-                var isShow = bool.Parse(values[14]);
-                if (_hotdots.ContainsKey(id))
-                    _hotdots[id].Update(id, type, hp, mp, amount, method, time, tick, name, itemName, tooltip, iconName);
-                else
-                    _hotdots[id] = new HotDot(id, type, hp, mp, amount, method, time, tick, name, itemName, tooltip, iconName, abType, isBuff, isShow, effectIcon);
+                
+                try
+                {
+                    var values = line.Split('\t');
+                    
+                    if (values.Length < 15)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Skipping malformed line (insufficient columns): {line}");
+                        continue;
+                    }
+                    
+                    var id = int.Parse(values[0]);
+                    var type = values[1];
+                    var abType = (HotDot.AbnormalityType)Enum.Parse(typeof(HotDot.AbnormalityType), values[2]);
+                    var isBuff = bool.Parse(values[3]);
+                    var method = (HotDot.DotType) Enum.Parse(typeof(HotDot.DotType), values[4]);
+                    var time = uint.Parse(values[5]);
+                    var tick = int.Parse(values[6]);
+                    var amount = double.Parse(values[7], CultureInfo.InvariantCulture);
+                    var hp = type == "HPChange" ? amount : 0;
+                    var mp = type == "MPChange" ? amount : 0;
+                    var name = values[8];
+                    var itemName = values[10];
+                    var tooltip = Regex.Replace(values[11].Replace("$H_W_GOOD", "").Replace("H_W_GOOD", "").Replace("$COLOR_END", "").Replace("$H_W_BAD", "").Replace("$H_W_Bad", "").Replace("H_W_BAD", "").Replace("$BR", " ").Replace("<br>", " "), "</?(font{1}).*?/?>","");
+                    var iconName = values[12];
+                    var effectIcon = values[13];
+                    
+                    var isShowStr = values[14];
+                    bool isShow;
+                    if (isShowStr.StartsWith("True") && isShowStr.Length > 4)
+                    {
+                        isShow = true;
+                        System.Diagnostics.Debug.WriteLine($"Fixed malformed boolean: {isShowStr} -> True");
+                    }
+                    else if (isShowStr.StartsWith("False") && isShowStr.Length > 5)
+                    {
+                        isShow = false;
+                        System.Diagnostics.Debug.WriteLine($"Fixed malformed boolean: {isShowStr} -> False");
+                    }
+                    else
+                    {
+                        isShow = bool.Parse(isShowStr);
+                    }
+                    
+                    if (_hotdots.ContainsKey(id))
+                        _hotdots[id].Update(id, type, hp, mp, amount, method, time, tick, name, itemName, tooltip, iconName);
+                    else
+                        _hotdots[id] = new HotDot(id, type, hp, mp, amount, method, time, tick, name, itemName, tooltip, iconName, abType, isBuff, isShow, effectIcon);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Error parsing line: {line}");
+                    System.Diagnostics.Debug.WriteLine($"Exception: {ex.Message}");
+                    continue;
+                }
             }
             _hotdots[(int)StaticallyUsedBuff.Enraged] = new HotDot((int)StaticallyUsedBuff.Enraged, "Endurance", 0, 0, 0, 0, 36000, 0, "Enrage", "", "", "enraged", HotDot.AbnormalityType.Debuff, true, true, "enraged");
             _hotdots[(int)StaticallyUsedBuff.Slaying] = new HotDot((int)StaticallyUsedBuff.Slaying, "CritPower", 0, 0, 0, 0, 0, 0, "Slaying", "",
