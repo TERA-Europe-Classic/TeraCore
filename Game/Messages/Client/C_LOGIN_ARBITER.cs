@@ -27,7 +27,18 @@ namespace Tera.Game.Messages
         {
             reader.Skip(11);
             Language = (LangEnum)reader.ReadUInt32();
-            Version = reader.Factory.Region.Contains("C") ? 2707 : reader.ReadInt32(); //hardcoded EUC/KRC, since its version is not sent via network
+            // Classic+ fork: our sniffer hardcodes region "EUC" and our target
+            // server runs TERA v100.02 (game release 10002). Upstream's 2707
+            // was the original 2016 EU-Classic launch version; keeping it here
+            // would make EachSkillResult / Login / SpawnNpc readers skip the
+            // wrong number of bytes for every packet (v100.02 added fields at
+            // 4000/4500/6200/6801/7100/7402/7900/8100/8600/9901/11001/11600 —
+            // every gated read misses if ReleaseVersion sits at 2707).
+            //
+            // The *.patchVersion file override below still lets users force a
+            // different release if they ever point Shinra at a non-Classic+
+            // server.
+            Version = reader.Factory.Region.Contains("C") ? 10002 : reader.ReadInt32();
             if (!Environment.GetCommandLineArgs().Contains("--toolbox"))
             {
                 int versionFromFile = 0;
