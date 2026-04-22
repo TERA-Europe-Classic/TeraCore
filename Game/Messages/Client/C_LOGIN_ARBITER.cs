@@ -39,28 +39,25 @@ namespace Tera.Game.Messages
             // different release if they ever point Shinra at a non-Classic+
             // server.
             Version = reader.Factory.Region.Contains("C") ? 10002 : reader.ReadInt32();
-            if (!Environment.GetCommandLineArgs().Contains("--toolbox"))
+            int versionFromFile = 0;
+
+            string[] patchfile = Directory.GetFiles(
+                Directory.GetCurrentDirectory(),
+                "*.patchVersion"
+            );
+
+            if (patchfile.Length > 0)
             {
-                int versionFromFile = 0;
-
-                string[] patchfile = Directory.GetFiles(
-                    Directory.GetCurrentDirectory(),
-                    "*.patchVersion"
-                );
-
-                if (patchfile.Length > 0)
-                {
-                    versionFromFile = Int32.Parse(Path.GetFileNameWithoutExtension(patchfile[0]));
-                    if (versionFromFile > 11600 || versionFromFile < 1000)
-                        throw new IOException(
-                            "Wrong patch version, check *.patchVersion file name in your Shinrameter folder or delete it"
-                        );
-                    Version = versionFromFile;
-                }
-
-                reader.Factory.ReleaseVersion = Version;
-                reader.Factory.ReloadSysMsg();
+                versionFromFile = Int32.Parse(Path.GetFileNameWithoutExtension(patchfile[0]));
+                if (versionFromFile > 11600 || versionFromFile < 1000)
+                    throw new IOException(
+                        "Wrong patch version, check *.patchVersion file name in your Shinrameter folder or delete it"
+                    );
+                Version = versionFromFile;
             }
+
+            reader.Factory.ReleaseVersion = Version;
+            reader.Factory.ReloadSysMsg();
         }
 
         public LangEnum Language { get; set; }
