@@ -30,21 +30,24 @@ namespace Tera.Game.Messages
             TemplateId = reader.ReadInt32();
 
             SkillId = new SkillId(reader).Id;
-            if (reader.Factory.ReleaseVersion >= 9901) {
-                var originalSkillId = new SkillId(reader).Id;
-                //if (originalSkillId != 0) SkillId = originalSkillId; //not sure what is originalSkillId, but ingame meter use it in this way. todo: look at it later if they implement something new.
-                //seems it contains base skill id to simplify official meter DC queries, not needed here.
-            }
-            HitId = reader.ReadInt32(); //index in TargetingList (NOT id) - See DataCenter.SkillData
-            Unknow2 = reader.ReadBytes(12); //index in area, id, time
+            HitId = reader.ReadInt32(); // TargetingList index
+            var area = reader.ReadInt32();
+            var id = reader.ReadUInt32();
+            var time = reader.ReadInt32();
+            Unknow2 = new byte[12];
+            Buffer.BlockCopy(BitConverter.GetBytes(area), 0, Unknow2, 0, 4);
+            Buffer.BlockCopy(BitConverter.GetBytes(id), 0, Unknow2, 4, 4);
+            Buffer.BlockCopy(BitConverter.GetBytes(time), 0, Unknow2, 8, 4);
 
-            Amount = reader.Factory.ReleaseVersion < 6200 ? reader.ReadInt32() : reader.ReadInt64();// KR now use 64 bit
-            FlagsDebug = reader.ReadInt32();
+            Amount = reader.Factory.ReleaseVersion < 6200 ? reader.ReadInt32() : reader.ReadInt64();
+            var resultType = reader.ReadInt16();
+            var noctEffect = reader.ReadInt16();
+            FlagsDebug = (ushort)resultType | (noctEffect << 16);
             Flags = (SkillResultFlags) FlagsDebug;
             IsCritical = (reader.ReadByte() & 1) != 0;
-            ConsumeEdge = (reader.ReadByte() & 1) != 0;
+            ConsumeEdge = (reader.ReadByte() & 1) != 0; // stackExplode in current v14 defs
             if (reader.Factory.ReleaseVersion >= 3707) {//brawler stuff
-                Blocked = (reader.ReadByte() & 1) != 0; ///SuperArmor
+                Blocked = (reader.ReadByte() & 1) != 0; /// SuperArmor in current v14 defs
                 SuperArmorId = reader.ReadInt32();
                 HitCylinderId = reader.ReadInt32();
                 reader.Skip(4); // reaction bools: enable,push,air, airchain
