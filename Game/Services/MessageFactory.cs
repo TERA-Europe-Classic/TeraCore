@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using Tera.Game.Messages;
 
 namespace Tera.Game
@@ -163,7 +164,27 @@ namespace Tera.Game
         public ParsedMessage Create(Message message)
         {
             var reader = new TeraMessageReader(message, _opCodeNamer, this, _sysMsgNamer);
-            return Instantiate(message.OpCode, reader);
+            try
+            {
+                return Instantiate(message.OpCode, reader);
+            }
+            catch (TargetInvocationException exception) when (IsMalformedPacket(exception.InnerException))
+            {
+                return new UnknownMessage(reader);
+            }
+            catch (Exception exception) when (IsMalformedPacket(exception))
+            {
+                return new UnknownMessage(reader);
+            }
+        }
+
+        private static bool IsMalformedPacket(Exception exception)
+        {
+            return exception is EndOfStreamException
+                || exception is InvalidDataException
+                || exception is ArgumentOutOfRangeException
+                || exception is IndexOutOfRangeException
+                || exception is OverflowException;
         }
     }
 }
