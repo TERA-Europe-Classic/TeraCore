@@ -24,6 +24,18 @@ namespace Tera.Sniffing
         public event Action<byte[]> ClientToServerDecrypted;
         public event Action<byte[]> ServerToClientDecrypted;
 
+        // Unencrypted server hello is 01 00 00 00 + 256 key bytes. After a DC the
+        // mirror stays up, so this shows up again on an already-live Session.
+        public static bool IsUnencryptedServerHello(byte[] data)
+        {
+            return data != null
+                && data.Length >= 4
+                && data[0] == 1
+                && data[1] == 0
+                && data[2] == 0
+                && data[3] == 0;
+        }
+
         protected void OnClientToServerDecrypted(byte[] data)
         {
             var action = ClientToServerDecrypted;
